@@ -40,7 +40,7 @@ jobs:
           --output-file pmd-results.html
           --output-file pmd-results.json
 
-      - name: Show findings in summary and annotations
+      - name: Show findings in summary
         if: always()
         run: |
           [ -f pmd-results.json ] || exit 0
@@ -53,7 +53,6 @@ jobs:
             echo "|---|---|---|---|"
             jq -r '[.violations[] | select(.engine == "pmd")] | sort_by(.severity)[] | . as $v | $v.locations[$v.primaryLocationIndex] as $l | "| \($v.severity) | \($v.rule) | \($l.file):\($l.startLine) | \($v.message) |"' pmd-results.json
           } >> "$GITHUB_STEP_SUMMARY"
-          jq -r '.violations[] | select(.engine == "pmd") | . as $v | $v.locations[$v.primaryLocationIndex] as $l | "::\(if $v.severity <= 2 then "error" elif $v.severity == 3 then "warning" else "notice" end) file=\($l.file),line=\($l.startLine),title=\($v.rule)::\($v.message)"' pmd-results.json
 
       - name: Upload SARIF to GitHub code scanning
         if: always()
