@@ -35,8 +35,24 @@ jobs:
           --workspace force-app
           --rule-selector pmd
           --severity-threshold 3
+          --view table
           --output-file pmd-results.sarif
           --output-file pmd-results.html
+          --output-file pmd-results.json
+
+      - name: Show findings in summary
+        if: always()
+        run: |
+          [ -f pmd-results.json ] || exit 0
+          {
+            echo "## Apex PMD findings"
+            echo
+            echo "Total: $(jq '[.violations[] | select(.engine == "pmd")] | length' pmd-results.json)"
+            echo
+            echo "| Severity | Rule | Location | Message |"
+            echo "|---|---|---|---|"
+            jq -r '[.violations[] | select(.engine == "pmd")] | sort_by(.severity)[] | . as $v | $v.locations[$v.primaryLocationIndex] as $l | "| \($v.severity) | \($v.rule) | \($l.file):\($l.startLine) | \($v.message) |"' pmd-results.json
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload SARIF to GitHub code scanning
         if: always()

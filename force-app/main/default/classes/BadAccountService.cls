@@ -18,6 +18,6 @@ public class BadAccountService {
             insert new Account(Name = 'Test');
         } catch (Exception e) {
         }
-        System.debug('done');
+        //System.debug('done');
     }
 }
