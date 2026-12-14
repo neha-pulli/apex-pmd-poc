@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<ruleset name="Team Custom Apex Rules" xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+  <description>Project-specific Apex rules (XPath based)</description>
+
+  <rule name="NoHardcodedEndpoints"
+        language="apex"
+        message="Hardcoded URL; use a Named Credential (callout:...)"
+        class="net.sourceforge.pmd.lang.rule.xpath.XPathRule">
+    <description>HTTP endpoints must come from Named Credentials, not string literals.</description>
+    <priority>2</priority>
+    <properties>
+      <property name="xpath"><value><![CDATA[
+//LiteralExpression[@LiteralType = 'STRING'][matches(@Image, "^https?://", "i")]
+]]></value></property>
+    </properties>
+  </rule>
+
+  <rule name="MethodNameMustBeCamelCase"
+        language="apex"
+        message="Method ''{0}'' must start with a lowercase letter"
+        class="net.sourceforge.pmd.lang.rule.xpath.XPathRule">
+    <description>Team naming standard: method names use lowerCamelCase.</description>
+    <priority>3</priority>
+    <properties>
+      <property name="xpath"><value><![CDATA[
+//Method[not(@Constructor = true())][matches(@Image, "^[A-Z]")]
+]]></value></property>
+    </properties>
+  </rule>
+</ruleset>

@@ -2,6 +2,7 @@ engines:
   pmd:
     custom_rulesets:
       - config/pmd-ruleset.xml
+      - config/custom-rules.xml
   eslint:
     disable_engine: true
   regex:
