@@ -1,0 +1,153 @@
+<?xml version="1.0"?>
+<ruleset name="Team Custom Apex Rules" xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+  <description>Project-specific Apex rules (XPath based)</description>
+
+  <rule name="NoHardcodedEndpoints"
+        language="apex"
+        message="Hardcoded URL; use a Named Credential (callout:...)"
+        class="net.sourceforge.pmd.lang.rule.xpath.XPathRule">
+    <description>HTTP endpoints must come from Named Credentials, not string literals.</description>
+    <priority>2</priority>
+    <properties>
+      <property name="xpath"><value><![CDATA[
+//LiteralExpression[@LiteralType = 'STRING'][matches(@Image, "^https?://", "i")]
+]]></value></property>
+    </properties>
+  </rule>
+
+  <rule name="BatchOrScheduleClassSuffix"
+        language="apex"
+        message="Batch classes must end with 'Batch' and schedulable classes with 'Schedule'"
+        class="net.sourceforge.pmd.lang.rule.xpath.XPathRule">
+    <description>Coding guidelines: add the postfix Batch or Schedule at the end of batch and schedulable classes.</description>
+    <priority>3</priority>
+    <properties>
+      <property name="xpath"><value><![CDATA[
+//UserClass[
+    contains(lower-case(string-join(@InterfaceNames, "|")), "batchable") and not(ends-with(@SimpleName, "Batch"))
+    or contains(lower-case(string-join(@InterfaceNames, "|")), "schedulable") and not(ends-with(@SimpleName, "Schedule"))
+]
+]]></value></property>
+    </properties>
+  </rule>
+
+  <rule name="TriggerNamingConvention"
+        language="apex"
+        message="Trigger must be named &lt;Package&gt;_&lt;sObject&gt;Trigger and be at most 40 characters"
+        class="net.sourceforge.pmd.lang.rule.xpath.XPathRule">
+    <description>Coding guidelines: triggers are named like BaseObject_CaseTrigger and are at most 40 characters long.</description>
+    <priority>3</priority>
+    <properties>
+      <property name="xpath"><value><![CDATA[
+//UserTrigger[not(matches(@SimpleName, "^[A-Z][A-Za-z0-9]*_[A-Z][A-Za-z0-9]*Trigger$")) or string-length(@SimpleName) > 40]
+]]></value></property>
+    </properties>
+  </rule>
+
+  <rule name="TestClassMustBePrivate"
+        language="apex"
+        message="Test classes must be declared private"
+        class="net.sourceforge.pmd.lang.rule.xpath.XPathRule">
+    <description>Coding guidelines: all test classes are private.</description>
+    <priority>3</priority>
+    <properties>
+      <property name="xpath"><value><![CDATA[
+//UserClass[ModifierNode/Annotation[lower-case(@Name) = "istest"]][not(ModifierNode[@Private = true()])]
+]]></value></property>
+    </properties>
+  </rule>
+
+  <rule name="TestMethodShouldUseStartStopTest"
+        language="apex"
+        message="Test method ''{0}'' should wrap the code under test in Test.startTest() and Test.stopTest()"
+        class="net.sourceforge.pmd.lang.rule.xpath.XPathRule">
+    <description>Coding guidelines: use Test.startTest() and Test.stopTest() in test methods to get a fresh set of governor limits.</description>
+    <priority>3</priority>
+    <properties>
+      <property name="xpath"><value><![CDATA[
+//Method[ModifierNode/Annotation[lower-case(@Name) = "istest"] or ModifierNode[@Test = true()]]
+  [not(.//MethodCallExpression[@FullMethodName = "Test.startTest"])]
+]]></value></property>
+    </properties>
+  </rule>
+
+  <rule name="NoOneLetterVariablesOutsideLoops"
+        language="apex"
+        message="Variable ''{0}'' is too short; use a meaningful name (one-letter names are only allowed in loops)"
+        class="net.sourceforge.pmd.lang.rule.xpath.XPathRule">
+    <description>Coding guidelines: do not use one-letter variable names except in loops.</description>
+    <priority>3</priority>
+    <properties>
+      <property name="xpath"><value><![CDATA[
+//VariableDeclaration[string-length(@Image) = 1][not(ancestor::ForLoopStatement or ancestor::ForEachStatement)]
+]]></value></property>
+    </properties>
+  </rule>
+
+  <rule name="DmlMustBeInTryCatch"
+        language="apex"
+        message="DML statement should be inside a try-catch block"
+        class="net.sourceforge.pmd.lang.rule.xpath.XPathRule">
+    <description>Coding guidelines, Exception Handling: DML can throw runtime exceptions, so catch and handle them. Test classes are skipped.</description>
+    <priority>3</priority>
+    <properties>
+      <property name="xpath"><value><![CDATA[
+(//DmlInsertStatement | //DmlUpdateStatement | //DmlUpsertStatement | //DmlDeleteStatement | //DmlUndeleteStatement | //DmlMergeStatement
+ | //MethodCallExpression[matches(@FullMethodName, "^Database\.(insert|update|upsert|delete|undelete|merge)(Immediate)?$", "i")])
+  [not(ancestor::TryCatchFinallyBlockStatement)]
+  [not(ancestor::UserClass[ModifierNode/Annotation[lower-case(@Name) = "istest"]])]
+]]></value></property>
+    </properties>
+  </rule>
+
+
+  <rule name="OverloadedMethodsMustBeTogether"
+        language="apex"
+        message="Overloaded method ''{0}'' must be kept together with no other code in between"
+        class="net.sourceforge.pmd.lang.rule.xpath.XPathRule">
+    <description>Coding guidelines: overloaded methods are placed together with no other code in between.</description>
+    <priority>4</priority>
+    <properties>
+      <property name="xpath"><value><![CDATA[
+//Method[not(@Constructor = true())]
+  [let $name := @Image return
+    $name = following-sibling::Method/@Image
+    and not(following-sibling::*[1][self::Method][@Image = $name])]
+]]></value></property>
+    </properties>
+  </rule>
+
+  <rule name="TestClassShouldUseTestSetup"
+        language="apex"
+        message="Test class ''{0}'' should create shared data in a @TestSetup method"
+        class="net.sourceforge.pmd.lang.rule.xpath.XPathRule">
+    <description>Coding guidelines: use a @testSetup method to create data once and reuse it in every test method.</description>
+    <priority>3</priority>
+    <properties>
+      <property name="xpath"><value><![CDATA[
+//UserClass[ModifierNode/Annotation[lower-case(@Name) = "istest"]]
+  [not(contains(lower-case(@SimpleName), "testdatafactory"))]
+  [.//Method[ModifierNode/Annotation[lower-case(@Name) = "istest"]]]
+  [not(.//Method[ModifierNode/Annotation[lower-case(@Name) = "testsetup"]])]
+]]></value></property>
+    </properties>
+  </rule>
+
+  <rule name="TestClassShouldUseTestDataFactory"
+        language="apex"
+        message="Test class ''{0}'' should create test data through a TestDataFactory class"
+        class="net.sourceforge.pmd.lang.rule.xpath.XPathRule">
+    <description>Coding guidelines: create test data in a TestDataFactory class and call it from test classes.</description>
+    <priority>3</priority>
+    <properties>
+      <property name="xpath"><value><![CDATA[
+//UserClass[ModifierNode/Annotation[lower-case(@Name) = "istest"]]
+  [not(contains(lower-case(@SimpleName), "testdatafactory"))]
+  [.//Method[ModifierNode/Annotation[lower-case(@Name) = "istest"]]]
+  [not(.//MethodCallExpression[contains(lower-case(@FullMethodName), "testdatafactory.")])]
+]]></value></property>
+    </properties>
+  </rule>
+</ruleset>

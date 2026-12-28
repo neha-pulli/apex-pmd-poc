@@ -33,10 +33,28 @@ jobs:
         run: >
           sf code-analyzer run
           --workspace force-app
+          --workspace engine-poc
           --rule-selector pmd
+          --rule-selector regex:TypeNameMustBeCapitalised
           --severity-threshold 3
+          --view table
           --output-file pmd-results.sarif
           --output-file pmd-results.html
+          --output-file pmd-results.json
+
+      - name: Show findings in summary
+        if: always()
+        run: |
+          [ -f pmd-results.json ] || exit 0
+          {
+            echo "## Apex PMD findings"
+            echo
+            echo "Total: $(jq '.violations | length' pmd-results.json)"
+            echo
+            echo "| Severity | Rule | Location | Message |"
+            echo "|---|---|---|---|"
+            jq -r '.violations | sort_by(.severity)[] | . as $v | $v.locations[$v.primaryLocationIndex] as $l | "| \($v.severity) | \($v.rule) | \($l.file):\($l.startLine) | \($v.message) |"' pmd-results.json
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload SARIF to GitHub code scanning
         if: always()
@@ -50,4 +68,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: pmd-results
-          path: pmd-results.*
+          path: |
+            pmd-results.*
