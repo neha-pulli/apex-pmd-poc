@@ -1,11 +1,20 @@
+# Only PMD and one small regex rule are on; the other engines are off.
 engines:
   pmd:
     custom_rulesets:
       - config/pmd-ruleset.xml
       - config/custom-rules.xml
-  eslint:
-    disable_engine: true
   regex:
+    custom_rules:
+      # PMD normalises type names, so XPath cannot see a lowercase "string"; a regex can.
+      TypeNameMustBeCapitalised:
+        regex: /(?<!(?:\/\/|\*).*)\b(string|integer|boolean|decimal|double|long|date|datetime|list|set|map)\b(?=\s*(?:<[^>;()]*>)?\s+[a-zA-Z_]\w*\s*[=;,):])/g
+        file_extensions: [".cls", ".trigger"]
+        description: "Coding guidelines: capitalise the data type, for example String firstName."
+        violation_message: "Capitalise the data type (for example String, not string)"
+        severity: 4
+        tags: ["Recommended", "CodeStyle"]
+  eslint:
     disable_engine: true
   retire-js:
     disable_engine: true
@@ -15,7 +24,3 @@ engines:
     disable_engine: true
   sfge:
     disable_engine: true
-
-ignores:
-  files:
-    - "**/*Test.cls"

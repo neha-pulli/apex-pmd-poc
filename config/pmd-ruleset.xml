@@ -12,4 +12,20 @@
       <property name="methodReportLevel" value="15"/>
     </properties>
   </rule>
+
+  <!-- Coding guidelines PDF, "Naming Conventions": <Package>_<ClassName>, max 40 characters, test classes end with Test -->
+  <rule ref="category/apex/codestyle.xml/ClassNamingConventions">
+    <properties>
+      <property name="classPattern" value="(?=.{1,40}$)[A-Z][a-zA-Z0-9]*_[A-Z][a-zA-Z0-9]*"/>
+      <property name="testClassPattern" value="(?=.{1,40}$)[A-Z][a-zA-Z0-9]*_[A-Z][a-zA-Z0-9]*Test"/>
+    </properties>
+  </rule>
+
+  <!-- Coding guidelines PDF, "Formatting": every method has a comment (description, params, return), including private ones -->
+  <rule ref="category/apex/documentation.xml/ApexDoc">
+    <properties>
+      <property name="reportPrivate" value="true"/>
+      <property name="reportProtected" value="true"/>
+    </properties>
+  </rule>
 </ruleset>

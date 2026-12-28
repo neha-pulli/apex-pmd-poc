@@ -1,57 +1,57 @@
-# Custom PMD rules: two-rule POC
+# Coding guidelines as automated checks
 
-Verified with Salesforce Code Analyzer 5.12.0 (bundled PMD 7.23.0).
+The `Coding guidelines.pdf` is turned into checks that run on every pull request, using Salesforce Code Analyzer (PMD engine).
 
-## How the POC is wired
+## The files that matter
 
-| File | Role |
+| File | What it does |
 |---|---|
-| `code-analyzer.yml` | Enables only the PMD engine, lists the rulesets, ignores `**/*Test.cls` |
-| `config/pmd-ruleset.xml` | Standard PMD rules (referenced by `category/apex/...`) |
-| `config/custom-rules.xml` | Our custom rules (XPath) |
-| `force-app/.../BadAccountService.cls` | Violates the standard rules on purpose |
-| `force-app/.../CustomRuleDemo.cls` | Violates the two custom rules on purpose |
-| `.github/workflows/pmd.yml` | Runs the scan on PRs/pushes, gates on severity, uploads SARIF/HTML/JSON |
+| `config/pmd-ruleset.xml` | Switches on **standard** PMD rules and sets them to match the PDF (class naming, method comments, loops, security, braces, test rules) |
+| `config/custom-rules.xml` | **Custom** rules for guidelines that no standard rule covers |
+| `code-analyzer.yml` | The on/off switch: tells Code Analyzer to use the two files above, plus one small regex rule |
+| `.github/workflows/pmd.yml` | Runs the scan on every pull request and fails on severity 1-3 |
 
-Run locally (same as CI):
+## Custom rules
+
+| Rule | Guideline it checks |
+|---|---|
+| `BatchOrScheduleClassSuffix` | Batch classes end with `Batch`, schedulable ones with `Schedule` |
+| `TriggerNamingConvention` | Trigger is named `<Package>_<sObject>Trigger`, max 40 characters |
+| `TestClassMustBePrivate` | Test classes are private |
+| `TestMethodShouldUseStartStopTest` | Test methods use `Test.startTest()` |
+| `TestClassShouldUseTestSetup` | Test classes create shared data in `@TestSetup` |
+| `TestClassShouldUseTestDataFactory` | Test data comes from a `TestDataFactory` |
+| `NoOneLetterVariablesOutsideLoops` | No one-letter variables except in loops |
+| `OverloadedMethodsMustBeTogether` | Overloaded methods sit together |
+| `DmlMustBeInTryCatch` | DML is wrapped in try-catch |
+| `NoHardcodedEndpoints` | No hardcoded URLs (use Named Credentials) |
+| `TypeNameMustBeCapitalised` (regex, in `code-analyzer.yml`) | `String`, not `string` |
+
+Everything else in the PDF falls into one of two groups:
+
+- **Standard PMD rules:** switched on in `pmd-ruleset.xml` (naming, SOQL/DML in loops, CRUD/FLS, SOQL injection, hardcoded Ids, empty catch, braces, `seeAllData`, `runAs`, assert messages, `ApexDoc`).
+- **Not automated, so it is code review:** verb-first method names, positive and negative tests, 200-record batch tests, mocking, trigger framework use.
+
+Formatting (Prettier), JavaScript naming (ESLint), one trigger per object, file naming, test suites and the 85% coverage check are on the `poc-full-guidelines` branch.
+
+## Try it
+
+`engine-poc/classes/EngineDemoAllViolations.cls` has every Apex mistake on purpose, and each block has a comment naming the rule that should fire (the test mistakes are in `EngineDemoBadTests.cls`).
 
 ```bash
-sf code-analyzer run --workspace force-app --rule-selector pmd --severity-threshold 3 --view table
+sf code-analyzer run --workspace engine-poc --view table
 ```
 
-Exit code 3 means findings at or above the threshold (severity 1-3); this is expected here.
+The rules work when the findings match the comments.
 
-## The two custom rules
+For the real code:
 
-1. **NoHardcodedEndpoints**: flags string literals starting with `http://` or `https://` (use a Named Credential).
-2. **MethodNameMustBeCamelCase**: flags methods whose name starts with an uppercase letter (`SendToPartner` should be `sendToPartner`).
-
-Both are XPath expressions over the Apex syntax tree; no Java or build step.
-
-```xml
-<rule name="MethodNameMustBeCamelCase" language="apex"
-      message="Method ''{0}'' must start with a lowercase letter"
-      class="net.sourceforge.pmd.lang.rule.xpath.XPathRule">
-  <description>...</description>
-  <priority>3</priority>
-  <properties>
-    <property name="xpath"><value><![CDATA[
-      //Method[not(@Constructor = true())][matches(@Image, "^[A-Z]")]
-    ]]></value></property>
-  </properties>
-</rule>
+```bash
+sf code-analyzer run --workspace force-app --rule-selector pmd --rule-selector regex:TypeNameMustBeCapitalised --view table
 ```
 
-## Create, configure, integrate, execute
+## Adding a rule
 
-1. **Create**: add a `<rule>` to `config/custom-rules.xml` (name, message, priority, XPath).
-2. **Configure**: list the file under `engines.pmd.custom_rulesets` in `code-analyzer.yml`.
-3. **Test**: add a sample that violates it, then run one rule: `sf code-analyzer run --workspace force-app --rule-selector pmd:NoHardcodedEndpoints --view table`.
-4. **Integrate**: nothing else; the CI command already selects `pmd`, so custom rules run next to the standard ones.
-
-## Notes
-
-- Code Analyzer maps `<priority>` to severity (1 -> High, 2-3 -> Moderate, 4 -> Low). CI fails on severity <= 3.
-- `{0}` in `message` is the reported node's name; string literal values have no surrounding quotes.
-- `MethodNameMustBeCamelCase` overlaps the built-in `MethodNamingConventions`; the custom one only adds the team's own message and severity.
-- Code Analyzer also runs its Recommended built-ins (e.g. `ApexDoc`) in addition to `config/pmd-ruleset.xml`.
+1. Add a `<rule>` in `config/custom-rules.xml` (name, message, priority, XPath).
+2. Add a mistake for it in `EngineDemoAllViolations.cls`.
+3. Run the first command above and check that the rule fires on that line.
