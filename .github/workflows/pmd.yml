@@ -33,6 +33,7 @@ jobs:
         run: >
           sf code-analyzer run
           --workspace force-app
+          --workspace engine-poc
           --rule-selector pmd
           --rule-selector regex:TypeNameMustBeCapitalised
           --severity-threshold 3
@@ -40,17 +41,6 @@ jobs:
           --output-file pmd-results.sarif
           --output-file pmd-results.html
           --output-file pmd-results.json
-
-      - name: Demo scan of engine-poc samples (does not fail the build)
-        if: always()
-        continue-on-error: true
-        run: >
-          sf code-analyzer run
-          --workspace engine-poc
-          --rule-selector pmd
-          --rule-selector regex:TypeNameMustBeCapitalised
-          --view table
-          --output-file engine-poc-results.html
 
       - name: Show findings in summary
         if: always()
@@ -80,4 +70,3 @@ jobs:
           name: pmd-results
           path: |
             pmd-results.*
-            engine-poc-results.*

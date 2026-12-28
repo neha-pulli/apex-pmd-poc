@@ -17,7 +17,6 @@
     </properties>
   </rule>
 
-sf code-analyzer run --workspace engine-poc --rule-selector pmd:TeamCustomApexRules --rule-selector regex:TypeNameMustBeCapitalised --view table
   <rule name="BatchOrScheduleClassSuffix"
         language="apex"
         message="Batch classes must end with 'Batch' and schedulable classes with 'Schedule'"
