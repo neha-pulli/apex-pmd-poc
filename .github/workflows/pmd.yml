@@ -41,6 +41,17 @@ jobs:
           --output-file pmd-results.html
           --output-file pmd-results.json
 
+      - name: Demo scan of engine-poc samples (does not fail the build)
+        if: always()
+        continue-on-error: true
+        run: >
+          sf code-analyzer run
+          --workspace engine-poc
+          --rule-selector pmd
+          --rule-selector regex:TypeNameMustBeCapitalised
+          --view table
+          --output-file engine-poc-results.html
+
       - name: Show findings in summary
         if: always()
         run: |
@@ -67,4 +78,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: pmd-results
-          path: pmd-results.*
+          path: |
+            pmd-results.*
+            engine-poc-results.*
